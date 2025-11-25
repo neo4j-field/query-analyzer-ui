@@ -18,6 +18,8 @@ docker compose build
 docker compose up -d
 ```
 
+### Navigate to http://localhost:5173/
+
 ### To shutdown:
 ```sh
 docker compose down
