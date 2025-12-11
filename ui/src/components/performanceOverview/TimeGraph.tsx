@@ -53,21 +53,6 @@ const CHART_OPTIONS_BASE: ChartOptions<"line"> = {
   plugins: {
     legend: {
       position: "top" as const,
-      // onClick: function (
-      //   e: ChartEvent,
-      //   legendItem: LegendItem,
-      //   legend: LegendElement<"line">,
-      // ) {
-      //   const index = legendItem.datasetIndex!
-      //   const ci = legend.chart
-      //   if (ci.isDatasetVisible(index)) {
-      //     ci.hide(index)
-      //     legendItem.hidden = true
-      //   } else {
-      //     ci.show(index)
-      //     legendItem.hidden = false
-      //   }
-      // },
     },
     title: {
       display: true,
@@ -101,7 +86,8 @@ const CHART_OPTIONS_BASE: ChartOptions<"line"> = {
         },
       },
       // ticks: {
-      //   maxTicksLimit: 90,
+      //   maxTicksLimit: 7,
+      //   color: 'red',
       // },
       title: {
         display: true,
@@ -151,8 +137,28 @@ export default function TimeGraph({
     setLoadStatus({ ...loadStatus, loading: true, hasError: false })
     const options: ChartOptions<"line"> = structuredClone(CHART_OPTIONS_BASE)
     options.scales!.x!.title!.text = xLabel
+    options.scales!.x!.ticks = {
+      callback(value, index, ticks) {
+        return new Date(value).toISOString();
+      },
+    }
     options.scales!.y!.title!.text = yLabel
     options.plugins!.title!.text = graphTitle
+
+    // tooltip to show raw timestamp in UTC
+    options.plugins!.tooltip = {
+      callbacks: {
+        title: (items) => {
+          const raw = items[0].raw;
+          const ts = typeof raw === 'object' ? raw!.x : raw;
+          const ret = new Date(ts).toISOString()
+          console.log(ts)
+          console.log(ret)
+          return ret;
+        },
+        // label: (item) => `y: ${item.parsed.y}`,
+      },
+    }
     setOptions(options)
     setLoadStatus({ ...loadStatus, loading: false, hasError: false })
   }
