@@ -201,7 +201,7 @@ export default function QueriesByQueryIdCard({
       </Typography>
       <Grid container spacing={2}>
         {/* TABLE COLUMN */}
-        <Grid item xs={12} md={6}>
+        <Grid item xs={12} md={3}>
           <Card sx={CARD_PROPERTY}>
             <CardContent>
               <Typography gutterBottom variant="h6" component="div">
