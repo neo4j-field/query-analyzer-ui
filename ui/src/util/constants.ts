@@ -19,6 +19,7 @@ export const API_URIS = {
     QUERY_TOP5_QUERIES_EXECUTED: "queriesexecuted",
     QUERY_TOP5_PAGE_FAULTS: "pageFaults",
     QUERY_TOP5_ELAPSED_TIME: "elapsedTime",
+    QUERY_ALL_QUERIES_BY_ID: "allqueriesbyid",
   },
   API_METADATA_ROOT: {
     rootName: "apimetadata",

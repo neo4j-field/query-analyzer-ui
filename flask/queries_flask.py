@@ -18,6 +18,16 @@ ORDER BY "Total Executions" desc
 LIMIT %LIMIT%
 """
 
+QUERY_ALL_QUERIES_BY_ID = """
+SELECT 
+  strftime('%s', DATETIME((start_timeStamp / 60000) * 60, 'unixepoch')) * 1000 as timestampMinute,
+  query_id,
+  count(query_id) as "Executions Per Minute"
+FROM query_execution qe
+GROUP BY timestampMinute, query_id
+ORDER BY timestampMinute DESC, "Executions Per Minute" DESC
+"""
+
 QUERY_TOP5_PAGE_HITS = """
 SELECT query_id,
   sum(pageHits) as "Total Page Hits",
@@ -363,4 +373,5 @@ ENDPOINT_QUERY_DICT = {
     "queriesexecuted": QUERY_TOP5_QUERIES_EXECUTED,
     "pageFaults": QUERY_TOP5_PAGE_FAULTS,
     "elapsedTime": QUERY_TOP5_ELAPSED_TIME,
+    "allqueriesbyid": QUERY_ALL_QUERIES_BY_ID,
 }

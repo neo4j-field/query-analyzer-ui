@@ -9,8 +9,11 @@ import {
   CircularProgress,
   Typography,
   styled,
+  Box,
 } from "@mui/material"
 import TimeGraph, { DATASET_BASE } from "./TimeGraph"
+import QueriesByQueryIdCard from "./QueriesByQueryIdCard"
+import QueryDrawer from "../parts/QueryDrawer"
 import { API_URIS } from "../../util/constants"
 import { ChartDataset } from "chart.js"
 import {
@@ -190,6 +193,10 @@ export default function PerformanceOverview() {
     ChartDataset<"line">[]
   > | null>(null)
   const [statType, setStatType] = useState<StatType>("total")
+  const [open, setOpen] = useState(false)
+  const [queryText, setQueryText] = useState<string>("")
+  const [queryId, setQueryId] = useState<string>("")
+  const [loadingQueryText, setLoadingQueryText] = useState(false)
 
   const { chosenDb, triggerRefresh } = useChosenDb()
 
@@ -260,12 +267,20 @@ export default function PerformanceOverview() {
   }
 
   return (
-    <Div>
-      <Toolbar />
-      <Typography sx={{ fontWeight: "bold" }} variant={"h4"} gutterBottom>
-        Performance Overview
-      </Typography>
-      <Grid container spacing={2}>
+    <Box sx={{ display: "flex" }}>
+      <QueryDrawer
+        open={open}
+        setOpen={setOpen}
+        queryText={queryText}
+        queryId={queryId}
+        loadingQueryText={loadingQueryText}
+      >
+        <Div>
+          <Toolbar />
+          <Typography sx={{ fontWeight: "bold" }} variant={"h4"} gutterBottom>
+            Performance Overview
+          </Typography>
+          <Grid container spacing={2}>
         <Grid item xs={12} sm={12} md={12} lg={12} xl={12}>
           <FormControl>
             <RadioGroup row value={graphType} onChange={handleChangeGraphType}>
@@ -376,7 +391,20 @@ export default function PerformanceOverview() {
             />
           )}
         </Grid>
+
+        {/* QUERIES BY QUERY ID SECTION */}
+        <Grid item xs={12} sm={12} md={12} lg={12} xl={12}>
+          <QueriesByQueryIdCard
+            openDrawer={open}
+            setOpenDrawer={setOpen}
+            setQueryText={setQueryText}
+            setQueryId={setQueryId}
+            setLoadingQueryText={setLoadingQueryText}
+          />
+        </Grid>
       </Grid>
     </Div>
+    </QueryDrawer>
+    </Box>
   )
 }
