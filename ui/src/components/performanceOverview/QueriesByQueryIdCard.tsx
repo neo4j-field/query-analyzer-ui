@@ -217,7 +217,7 @@ export default function QueriesByQueryIdCard({
               )}
               {!loadStatus.loading && !loadStatus.hasError && (
                 <DataGrid
-                  autoHeight
+                  sx={{ height: 400 }}
                   onRowClick={handleRowClick}
                   rows={queryIdTableData}
                   columns={[
@@ -236,7 +236,7 @@ export default function QueriesByQueryIdCard({
                   pageSizeOptions={[10, 25, 50, 100]}
                   initialState={{
                     pagination: {
-                      paginationModel: { pageSize: 25 },
+                      paginationModel: { pageSize: 10 },
                     },
                   }}
                 />
