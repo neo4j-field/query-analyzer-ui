@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import "chartjs-adapter-moment"
-import { Card, CardContent, CircularProgress, Typography } from "@mui/material"
+import { Card, CardContent, CircularProgress, Typography, Box } from "@mui/material"
 import {
   Chart as ChartJS,
   Tooltip,
@@ -50,6 +50,7 @@ export const DATASET_BASE: ChartDataset<"line"> = {
 
 const CHART_OPTIONS_BASE: ChartOptions<"line"> = {
   responsive: true,
+  maintainAspectRatio: false,
   plugins: {
     legend: {
       position: "top" as const,
@@ -85,10 +86,10 @@ const CHART_OPTIONS_BASE: ChartOptions<"line"> = {
           year: "YYYY-MM-DDTHH:mm",
         },
       },
-      // ticks: {
-      //   maxTicksLimit: 7,
-      //   color: 'red',
-      // },
+      ticks: {
+        maxTicksLimit: 7,
+        color: 'red',
+      },
       title: {
         display: true,
         text: "Timestamp", // default value
@@ -150,7 +151,9 @@ export default function TimeGraph({
       callbacks: {
         title: (items) => {
           const raw = items[0].raw;
-          const ts = typeof raw === 'object' ? raw!.x : raw;
+          const ts = typeof raw === 'object' && raw !== null && 'x' in raw 
+            ? (raw as { x: number }).x 
+            : (typeof raw === 'number' ? raw : Number(raw));
           const ret = new Date(ts).toISOString()
           console.log(ts)
           console.log(ret)
@@ -175,7 +178,9 @@ export default function TimeGraph({
         )}
 
         {!loadStatus.loading && !loadStatus.hasError && (
-          <Line options={options} data={chartData} />
+          <Box sx={{ height: 500 }}>
+            <Line options={options} data={chartData} />
+          </Box>
         )}
       </CardContent>
     </Card>

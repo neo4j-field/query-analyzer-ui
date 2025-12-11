@@ -225,6 +225,11 @@ export default function QueriesByQueryIdCard({
                       field: "query_id",
                       headerName: "Query ID",
                       flex: 1,
+                      sortComparator: (v1, v2) => {
+                        const num1 = Number(v1)
+                        const num2 = Number(v2)
+                        return num1 - num2
+                      },
                     },
                     {
                       field: "Total Executions",
