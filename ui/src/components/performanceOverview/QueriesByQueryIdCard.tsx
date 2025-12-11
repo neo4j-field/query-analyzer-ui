@@ -5,7 +5,7 @@ import {
   CircularProgress,
   Typography,
   Box,
-  TextField,
+  Grid,
 } from "@mui/material"
 import { API_URIS } from "../../util/constants"
 import {
@@ -15,12 +15,18 @@ import {
   fetchAbortWrapper,
   fetchGetUri,
   setInSession,
+  convertToDataMap,
 } from "../../util/helpers"
 import { ChartDataset } from "chart.js"
+import { DataGrid, GridEventListener } from "@mui/x-data-grid"
 import TimeGraph, { DATASET_BASE } from "./TimeGraph"
 import { useChosenDb } from "../App"
 
-const { QUERY_ALL_QUERIES_BY_ID, rootName: SQLITE_ROOT } = API_URIS.SQLITE_ROOT
+const {
+  QUERY_ALL_QUERIES_BY_ID,
+  QUERY_GET_QUERY_TEXT,
+  rootName: SQLITE_ROOT,
+} = API_URIS.SQLITE_ROOT
 
 const CARD_PROPERTY = {
   borderRadius: 3,
@@ -49,6 +55,9 @@ export default function QueriesByQueryIdCard({
   const [queryIdFilter, setQueryIdFilter] = useState<string>("")
   const [rawData, setRawData] = useState<{ headers: string[]; rows: any[] } | null>(null)
   const [chartDataset, setChartDataset] = useState<ChartDataset<"line">[]>([])
+  const [queryIdTableData, setQueryIdTableData] = useState<
+    Record<string, any>[]
+  >([])
   const { chosenDb, triggerRefresh } = useChosenDb()
 
   useEffect(() => {
@@ -56,6 +65,7 @@ export default function QueriesByQueryIdCard({
       const data = getFromSession(QUERY_ALL_QUERIES_BY_ID)
       setRawData(data)
       processDataForChart(data, queryIdFilter)
+      processDataForTable(data)
     } else {
       return fetchAbortWrapper(fetchData)
     }
@@ -87,7 +97,38 @@ export default function QueriesByQueryIdCard({
     setInSession(QUERY_ALL_QUERIES_BY_ID, result.data)
     setRawData(result.data)
     processDataForChart(result.data, queryIdFilter)
+    processDataForTable(result.data)
     setLoadStatus({ ...loadStatus, loading: false, hasError: false })
+  }
+
+  const processDataForTable = (data: { headers: string[]; rows: any[] }) => {
+    const timestampIdx = data.headers.indexOf("timestampMinute")
+    const queryIdIdx = data.headers.indexOf("query_id")
+    const executionsIdx = data.headers.indexOf("Executions Per Minute")
+
+    if (timestampIdx === -1 || queryIdIdx === -1 || executionsIdx === -1) {
+      setQueryIdTableData([])
+      return
+    }
+
+    // Aggregate total executions per query_id
+    const totalsByQueryId: Record<string, number> = {}
+    for (const row of data.rows) {
+      const queryId = String(row[queryIdIdx])
+      const executions = Number(row[executionsIdx]) || 0
+      totalsByQueryId[queryId] = (totalsByQueryId[queryId] || 0) + executions
+    }
+
+    // Convert to array and sort by total executions descending
+    const tableData = Object.entries(totalsByQueryId)
+      .map(([query_id, totalExecutions], index) => ({
+        id: index,
+        query_id,
+        "Total Executions": totalExecutions,
+      }))
+      .sort((a, b) => b["Total Executions"] - a["Total Executions"])
+
+    setQueryIdTableData(tableData)
   }
 
   const processDataForChart = (
@@ -135,58 +176,121 @@ export default function QueriesByQueryIdCard({
     setChartDataset([dataset])
   }
 
+  const handleRowClick: GridEventListener<"rowClick"> = async (params) => {
+    const selectedQueryId = String(params.row.query_id)
+    setQueryIdFilter(selectedQueryId)
+    if (!openDrawer) setOpenDrawer(true)
+    await fetchQueryText(selectedQueryId)
+  }
+
+  const fetchQueryText = async (queryId: string) => {
+    setLoadingQueryText(true)
+    const result = await fetchGetUri(
+      `${SQLITE_ROOT}/${QUERY_GET_QUERY_TEXT}/${queryId}?dbname=${chosenDb}`,
+    )
+    const datamap = convertToDataMap(result.data.headers, result.data.rows)
+    setQueryId(queryId)
+    setQueryText(datamap[0].query)
+    setLoadingQueryText(false)
+  }
+
   return (
-    <Card sx={CARD_PROPERTY}>
-      <CardContent>
-        <Typography gutterBottom variant="h6" component="div">
-          Executions Per Minute by Query ID
-        </Typography>
-        <Box sx={{ mb: 2 }}>
-          <TextField
-            label="Query ID"
-            value={queryIdFilter}
-            onChange={(e) => setQueryIdFilter(e.target.value)}
-            placeholder="Enter query_id to filter"
-            fullWidth
-            variant="outlined"
-            size="small"
-          />
-        </Box>
-        {loadStatus.loading && (
-          <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
-            <CircularProgress />
-          </Box>
-        )}
-        {!loadStatus.loading && loadStatus.hasError && (
-          <Typography color="error">Error loading data</Typography>
-        )}
-        {!loadStatus.loading && !loadStatus.hasError && (
-          <>
-            {queryIdFilter.trim() ? (
-              chartDataset.length > 0 ? (
-                <TimeGraph
-                  xLabel="Timestamp"
-                  yLabel="Executions Per Minute"
-                  graphTitle={`Executions Per Minute for Query ID: ${queryIdFilter}`}
-                  chartData={{
-                    labels: [],
-                    datasets: chartDataset,
+    <Box>
+      <Typography sx={{ fontWeight: "bold" }} variant={"h5"} gutterBottom>
+        Executions Per Minute by Query ID
+      </Typography>
+      <Grid container spacing={2}>
+        {/* TABLE COLUMN */}
+        <Grid item xs={12} md={6}>
+          <Card sx={CARD_PROPERTY}>
+            <CardContent>
+              <Typography gutterBottom variant="h6" component="div">
+                Query IDs
+              </Typography>
+              {loadStatus.loading && (
+                <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
+                  <CircularProgress />
+                </Box>
+              )}
+              {!loadStatus.loading && loadStatus.hasError && (
+                <Typography color="error">Error loading data</Typography>
+              )}
+              {!loadStatus.loading && !loadStatus.hasError && (
+                <DataGrid
+                  autoHeight
+                  onRowClick={handleRowClick}
+                  rows={queryIdTableData}
+                  columns={[
+                    {
+                      field: "query_id",
+                      headerName: "Query ID",
+                      flex: 1,
+                    },
+                    {
+                      field: "Total Executions",
+                      headerName: "Total Executions",
+                      flex: 1,
+                      valueFormatter: (x: number) => x.toLocaleString(),
+                    },
+                  ]}
+                  pageSizeOptions={[10, 25, 50, 100]}
+                  initialState={{
+                    pagination: {
+                      paginationModel: { pageSize: 25 },
+                    },
                   }}
                 />
+              )}
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* GRAPH COLUMN */}
+        <Grid item xs={12} md={6}>
+          {loadStatus.loading && (
+            <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
+              <CircularProgress />
+            </Box>
+          )}
+          {!loadStatus.loading && loadStatus.hasError && (
+            <Typography color="error">Error loading data</Typography>
+          )}
+          {!loadStatus.loading && !loadStatus.hasError && (
+            <>
+              {queryIdFilter.trim() ? (
+                chartDataset.length > 0 ? (
+                  <TimeGraph
+                    xLabel="Timestamp"
+                    yLabel="Executions Per Minute"
+                    graphTitle={`Executions Per Minute for Query ID: ${queryIdFilter}`}
+                    chartData={{
+                      labels: [],
+                      datasets: chartDataset,
+                    }}
+                  />
+                ) : (
+                  <Card sx={CARD_PROPERTY}>
+                    <CardContent>
+                      <Typography color="text.secondary" sx={{ p: 2 }}>
+                        No data found for query_id: {queryIdFilter}
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                )
               ) : (
-                <Typography color="text.secondary" sx={{ p: 2 }}>
-                  No data found for query_id: {queryIdFilter}
-                </Typography>
-              )
-            ) : (
-              <Typography color="text.secondary" sx={{ p: 2 }}>
-                Enter a query_id to view the graph
-              </Typography>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+                <Card sx={CARD_PROPERTY}>
+                  <CardContent>
+                    <Typography color="text.secondary" sx={{ p: 2 }}>
+                      Click on a row in the table to view the graph
+                    </Typography>
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+        </Grid>
+      </Grid>
+    </Box>
   )
 }
 
