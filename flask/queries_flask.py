@@ -81,6 +81,61 @@ FROM queries
 WHERE id=:query_id
 """
 
+QUERY_GET_QUERY_METADATA = """
+SELECT 
+  database,
+  count(*) * 100.0 / (SELECT count(*) FROM query_execution WHERE query_id = :query_id) as percentage,
+  count(*) as count
+FROM query_execution
+WHERE query_id = :query_id AND database IS NOT NULL
+GROUP BY database
+ORDER BY count DESC
+"""
+
+QUERY_GET_QUERY_AUTHENTICATED_USERS = """
+SELECT 
+  authenticatedUser,
+  count(*) * 100.0 / (SELECT count(*) FROM query_execution WHERE query_id = :query_id) as percentage,
+  count(*) as count
+FROM query_execution
+WHERE query_id = :query_id AND authenticatedUser IS NOT NULL
+GROUP BY authenticatedUser
+ORDER BY count DESC
+"""
+
+QUERY_GET_QUERY_EXECUTED_USERS = """
+SELECT 
+  executedUser,
+  count(*) * 100.0 / (SELECT count(*) FROM query_execution WHERE query_id = :query_id) as percentage,
+  count(*) as count
+FROM query_execution
+WHERE query_id = :query_id AND executedUser IS NOT NULL
+GROUP BY executedUser
+ORDER BY count DESC
+"""
+
+QUERY_GET_QUERY_AUTHENTICATED_USERS = """
+SELECT 
+  authenticatedUser,
+  count(*) * 100.0 / (SELECT count(*) FROM query_execution WHERE query_id = :query_id) as percentage,
+  count(*) as count
+FROM query_execution
+WHERE query_id = :query_id AND authenticatedUser IS NOT NULL
+GROUP BY authenticatedUser
+ORDER BY count DESC
+"""
+
+QUERY_GET_QUERY_EXECUTED_USERS = """
+SELECT 
+  executedUser,
+  count(*) * 100.0 / (SELECT count(*) FROM query_execution WHERE query_id = :query_id) as percentage,
+  count(*) as count
+FROM query_execution
+WHERE query_id = :query_id AND executedUser IS NOT NULL
+GROUP BY executedUser
+ORDER BY count DESC
+"""
+
 QUERY_GENERAL_STATS = """
   SELECT avg(pageHits) as avgPageHits, 
   avg(pageFaults) as avgPageFaults, 
@@ -374,4 +429,7 @@ ENDPOINT_QUERY_DICT = {
     "pageFaults": QUERY_TOP5_PAGE_FAULTS,
     "elapsedTime": QUERY_TOP5_ELAPSED_TIME,
     "allqueriesbyid": QUERY_ALL_QUERIES_BY_ID,
+    "getquerymetadata": QUERY_GET_QUERY_METADATA,
+    "getqueryauthenticatedusers": QUERY_GET_QUERY_AUTHENTICATED_USERS,
+    "getqueryexecutedusers": QUERY_GET_QUERY_EXECUTED_USERS,
 }

@@ -118,6 +118,10 @@ def read_queries(endpoint):
     if limit:
         query = query.replace("%LIMIT%", str(limit))
 
+    query_id = request.args.get("query_id", default="")
+    if query_id:
+        params["query_id"] = query_id
+
     try:
         for pragma_qry, targ_val in [
             ("PRAGMA cache_size", CACHE_SIZE),
