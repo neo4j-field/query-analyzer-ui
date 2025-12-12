@@ -241,7 +241,7 @@ export default function QueriesByQueryIdCard({
                   pageSizeOptions={[10, 25, 50, 100]}
                   initialState={{
                     pagination: {
-                      paginationModel: { pageSize: 10 },
+                      paginationModel: { pageSize: 100 },
                     },
                   }}
                 />
