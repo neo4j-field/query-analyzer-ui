@@ -150,7 +150,9 @@ export default function TimeGraph({
       callbacks: {
         title: (items) => {
           const raw = items[0].raw;
-          const ts = typeof raw === 'object' ? raw!.x : raw;
+          const ts = (
+            typeof raw === 'object' && raw !== null ? (raw as { x: number }).x : raw
+          ) as number;
           const ret = new Date(ts).toISOString()
           console.log(ts)
           console.log(ret)

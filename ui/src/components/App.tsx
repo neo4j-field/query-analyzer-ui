@@ -137,7 +137,7 @@ export default function App() {
   // }
 
   useEffect(() => {
-    ;(async () => {
+    (async () => {
       const result = await fetchGetUri(`${API_METADATA_ROOT}/${DB_LIST}`)
 
       if (result.hasError) {
